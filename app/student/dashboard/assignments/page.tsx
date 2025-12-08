@@ -1,18 +1,32 @@
 'use client';
-
 import { useState } from 'react';
 import { format, isPast, isToday, isTomorrow } from 'date-fns';
+import { motion } from 'framer-motion';
 import {
+  Sparkles,
   BookOpen,
   Calendar,
   Clock,
   AlertCircle,
-  CheckCircle2,
+  CheckCircle,
   Download,
-  FileText,
   Upload,
   Filter,
+  TrendingUp,
+  FileText,
+  Target,
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
+} from 'recharts';
 
 export default function AssignmentsPage() {
   const [filter, setFilter] = useState<'all' | 'pending' | 'submitted' | 'overdue'>('all');
@@ -65,6 +79,11 @@ export default function AssignmentsPage() {
     },
   ];
 
+  const total = assignments.length;
+  const submitted = assignments.filter(a => a.submitted).length;
+  const pending = assignments.filter(a => !a.submitted && !isPast(a.dueDate)).length;
+  const overdue = assignments.filter(a => !a.submitted && isPast(a.dueDate)).length;
+
   const filteredAssignments = assignments.filter((a) => {
     if (filter === 'all') return true;
     if (filter === 'pending') return !a.submitted && !isPast(a.dueDate);
@@ -74,135 +93,226 @@ export default function AssignmentsPage() {
   });
 
   const getDueStatus = (dueDate: Date) => {
-    if (isPast(dueDate) && dueDate.getDate() !== new Date().getDate()) return { text: 'Overdue', color: 'text-red-400' };
-    if (isToday(dueDate)) return { text: 'Due Today', color: 'text-orange-400' };
-    if (isTomorrow(dueDate)) return { text: 'Due Tomorrow', color: 'text-yellow-400' };
-    return { text: format(dueDate, 'dd MMM'), color: 'text-gray-400' };
+    if (isPast(dueDate) && !isToday(dueDate)) return { text: 'Overdue', color: 'text-red-400', bg: 'bg-red-600/20' };
+    if (isToday(dueDate)) return { text: 'Due Today', color: 'text-orange-400', bg: 'bg-orange-600/20' };
+    if (isTomorrow(dueDate)) return { text: 'Due Tomorrow', color: 'text-yellow-400', bg: 'bg-yellow-600/20' };
+    return { text: format(dueDate, 'dd MMM'), color: 'text-gray-400', bg: 'bg-white/5' };
   };
 
+  // Pie Chart Data
+  const pieData = [
+    { name: 'Submitted', value: submitted, color: '#10b981' },
+    { name: 'Pending', value: pending, color: '#f59e0b' },
+    { name: 'Overdue', value: overdue, color: '#ef4444' },
+  ].filter(item => item.value > 0);
+
+  // Radar Data
+  const radarData = [
+    { metric: 'Total', value: total },
+    { metric: 'Submitted', value: submitted },
+    { metric: 'Pending', value: pending },
+    { metric: 'Overdue', value: overdue },
+  ];
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950  text-white">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <BookOpen size={32} className="text-cyan-400" />
-            <div>
-              <h1 className="text-2xl font-bold">Assignments</h1>
-              <p className="text-sm text-gray-400">Stay on top of your submissions</p>
-            </div>
-          </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-cyan-500/20 border border-cyan-500/50 rounded-lg hover:bg-cyan-500/30 transition text-sm">
-            <Upload size={16} />
-            Upload New
-          </button>
+    <div className="min-h-screen bg-slate-950 text-white">
+      {/* Top Banner */}
+      <div className="bg-gradient-to-r from-purple-600/20 to-cyan-600/30 rounded-2xl mx-3 mt-4 p-6 relative overflow-hidden">
+        <Sparkles className="absolute right-6 top-6 h-14 w-14 text-white/30" />
+        <h1 className="text-4xl font-bold">Assignments</h1>
+        <p className="text-white/80 text-lg mt-2">Stay ahead of your deadlines</p>
+      </div>
+
+      <div className="px-3 mt-6 pb-24 space-y-6">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <StatCard icon={<BookOpen className="h-8 w-8 text-blue-300" />} title="Total" value={total} color="from-blue-600/20" />
+          <StatCard icon={<CheckCircle className="h-8 w-8 text-emerald-300" />} title="Submitted" value={submitted} color="from-emerald-600/20" />
+          <StatCard icon={<Clock className="h-8 w-8 text-yellow-300" />} title="Pending" value={pending} color="from-yellow-600/20" />
+          <StatCard icon={<AlertCircle className="h-8 w-8 text-red-300" />} title="Overdue" value={overdue} color="from-red-600/20" />
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl p-4">
-            <p className="text-gray-400 text-xs">Total</p>
-            <p className="text-2xl font-bold">{assignments.length}</p>
+        {/* Charts Section */}
+        <div className="grid md:grid-cols-2 gap-4">
+          {/* Radar Chart */}
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+            <h2 className="text-xl font-semibold mb-4 text-cyan-300 flex items-center gap-2">
+              <TrendingUp className="h-6 w-6" />
+              Assignment Radar
+            </h2>
+            <ResponsiveContainer width="100%" height={280}>
+              <RadarChart data={radarData}>
+                <PolarGrid stroke="#334155" />
+                <PolarAngleAxis dataKey="metric" stroke="#cbd5e1" fontSize={13} />
+                <PolarRadiusAxis angle={90} domain={[0, Math.max(total, 10)]} stroke="#475569" />
+                <Radar name="Stats" dataKey="value" stroke="#06b6d4" fill="#06b6d4" fillOpacity={0.6} />
+              </RadarChart>
+            </ResponsiveContainer>
           </div>
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl p-4">
-            <p className="text-gray-400 text-xs">Pending</p>
-            <p className="text-2xl font-bold text-yellow-400">
-              {assignments.filter(a => !a.submitted && !isPast(a.dueDate)).length}
-            </p>
-          </div>
-          <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl p-4">
-            <p className="text-gray-400 text-xs">Submitted</p>
-            <p className="text-2xl font-bold text-green-400">
-              {assignments.filter(a => a.submitted).length}
-            </p>
-          </div>
-          <div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4">
-            <p className="text-gray-400 text-xs">Overdue</p>
-            <p className="text-2xl font-bold text-red-400">
-              {assignments.filter(a => !a.submitted && isPast(a.dueDate)).length}
-            </p>
+
+          {/* Pie Chart */}
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+            <h2 className="text-xl font-semibold mb-4 text-orange-300 flex items-center gap-2">
+              <Target className="h-6 w-6" />
+              Submission Status
+            </h2>
+            <ResponsiveContainer width="100%" height={280}>
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={60}
+                  outerRadius={100}
+                  paddingAngle={5}
+                >
+                  {pieData.map((entry, i) => (
+                    <Cell key={i} fill={entry.color} />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex justify-center gap-6 mt-4">
+              {pieData.map((item) => (
+                <div key={item.name} className="flex items-center gap-2 text-sm">
+                  <div className="w-4 h-4 rounded-full" style={{ backgroundColor: item.color }} />
+                  <span className="text-slate-400">{item.name}: {item.value}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Filter Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+        <div className="flex gap-2 bg-white/5 border border-white/10 rounded-xl p-1 w-fit">
           {(['all', 'pending', 'submitted', 'overdue'] as const).map((f) => (
-            <button
+            <motion.button
               key={f}
               onClick={() => setFilter(f)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm capitalize transition whitespace-nowrap ${
+              className={`px-5 py-2.5 rounded-lg text-sm font-medium capitalize transition-all ${
                 filter === f
-                  ? 'bg-cyan-500/20 border border-cyan-400 text-cyan-300'
-                  : 'bg-white/5 border border-white/10 text-gray-400 hover:text-white'
+                  ? 'bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-lg'
+                  : 'text-slate-400 hover:text-white'
               }`}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
             >
-              <Filter size={14} />
               {f === 'all' ? 'All Assignments' : f}
-            </button>
+            </motion.button>
           ))}
         </div>
 
         {/* Assignments List */}
         <div className="space-y-4">
-          {filteredAssignments.map((assignment) => {
+          {filteredAssignments.map((assignment, i) => {
             const due = getDueStatus(assignment.dueDate);
             return (
-              <div
+              <motion.div
                 key={assignment.id}
-                className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl p-5 hover:bg-white/10 transition-all"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-white/5 border border-white/10 rounded-2xl p-5 hover:bg-white/10 transition-all"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="font-semibold text-lg">{assignment.title}</h3>
+                      <h3 className="text-lg font-semibold">{assignment.title}</h3>
                       {assignment.submitted ? (
-                        <span className="flex items-center gap-1 text-green-400 text-xs">
-                          <CheckCircle2 size={14} />
+                        <span className="px-3 py-1 text-xs rounded-full bg-emerald-600/20 text-emerald-300 flex items-center gap-1">
+                          <CheckCircle className="h-4 w-4" />
                           Submitted
                         </span>
                       ) : isPast(assignment.dueDate) ? (
-                        <span className="flex items-center gap-1 text-red-400 text-xs">
-                          <AlertCircle size={14} />
+                        <span className="px-3 py-1 text-xs rounded-full bg-red-600/20 text-red-300 flex items-center gap-1">
+                          <AlertCircle className="h-4 w-4" />
                           Overdue
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-gray-400 text-sm mb-3">{assignment.subject}</p>
-                    <div className="flex items-center gap-4 text-xs">
-                      <span className="flex items-center gap-1 text-gray-400">
-                        <Calendar size={14} />
-                        Due: <span className={due.color}>{due.text}</span>
+                    <p className="text-slate-400 text-sm">{assignment.subject}</p>
+                    <div className="flex items-center gap-4 mt-3 text-sm">
+                      <span className={`flex items-center gap-2 px-3 py-1 rounded-full ${due.bg}`}>
+                        <Calendar className="h-4 w-4" />
+                        {due.text}
                       </span>
                       {assignment.marks && (
-                        <span className="font-medium text-cyan-300">Score: {assignment.marks}</span>
+                        <span className="px-3 py-1 text-sm rounded-full bg-cyan-600/20 text-cyan-300">
+                          Score: {assignment.marks}
+                        </span>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+
+                  <div className="flex items-center gap-3">
                     {assignment.submitted ? (
-                      <button className="p-2 bg-green-500/20 rounded-lg hover:bg-green-500/30 transition">
-                        <Download size={18} />
-                      </button>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        className="p-3 bg-emerald-600/20 rounded-xl hover:bg-emerald-600/30 transition"
+                      >
+                        <Download className="h-5 w-5 text-emerald-300" />
+                      </motion.button>
                     ) : (
-                      <button className="px-4 py-2 bg-cyan-500 rounded-lg hover:bg-cyan-400 transition text-sm flex items-center gap-2">
-                        <Upload size={16} />
-                        Submit
-                      </button>
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-purple-500 text-white rounded-xl font-medium text-sm flex items-center gap-2"
+                      >
+                        <Upload className="h-4 w-4" />
+                        Submit Now
+                      </motion.button>
                     )}
                   </div>
                 </div>
-              </div>
+              </motion.div>
             );
           })}
         </div>
 
         {filteredAssignments.length === 0 && (
-          <div className="text-center py-20 text-gray-500">
-            <FileText size={64} className="mx-auto mb-4 opacity-30" />
-            <p>No assignments found</p>
+          <div className="text-center py-20">
+            <FileText className="mx-auto h-20 w-20 text-slate-600 mb-4" />
+            <p className="text-xl text-slate-500">No assignments found</p>
           </div>
         )}
+
+        {/* Floating Upload Button */}
+        <motion.div
+          className="fixed bottom-6 right-6 z-50"
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ delay: 0.5 }}
+        >
+          <motion.button
+            whileHover={{ scale: 1.1, rotate: 10 }}
+            whileTap={{ scale: 0.9 }}
+            className="bg-gradient-to-r from-purple-500 to-cyan-500 p-4 rounded-full shadow-2xl"
+          >
+            <Upload className="h-7 w-7 text-white" />
+          </motion.button>
+        </motion.div>
       </div>
     </div>
+  );
+}
+
+// Reusable StatCard
+function StatCard({ icon, title, value, color }: any) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={`bg-gradient-to-br ${color} border border-white/10 rounded-2xl p-5`}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="p-3 bg-white/10 rounded-xl">{icon}</div>
+        <TrendingUp className="h-5 w-5 text-green-400" />
+      </div>
+      <p className="text-3xl font-bold">{value}</p>
+      <p className="text-slate-400 text-sm mt-1">{title}</p>
+    </motion.div>
   );
 }

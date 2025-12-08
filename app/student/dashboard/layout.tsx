@@ -18,6 +18,7 @@ const menuItems = [
   { href: '/student/dashboard/routine', label: 'Routine', icon: Calendar },
   { href: '/student/dashboard/assignments', label: 'Assignments', icon: BookOpen },
   { href: '/student/dashboard/connect', label: 'Student Connect', icon: Users },
+  { href: '/student/dashboard/Ai', label: 'Siksha Help', icon: Users },
 ];
 
 export default function StudentDashboardLayout({

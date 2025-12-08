@@ -1,8 +1,11 @@
 'use client';
+
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { motion } from 'framer-motion';
-import { Users, Clock, AlertTriangle, CheckCircle, TrendingUp, Calendar, BarChart3, UserCheck } from 'lucide-react';
+import { Users, Calendar, AlertTriangle, CheckCircle, BookOpen, Clock, TrendingUp, PlayCircle, Trophy, MessageSquare, ChevronRight, Sparkles } from 'lucide-react';
+
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -29,249 +32,218 @@ export default function TeacherDashboard() {
 
 	if (loading || !data) {
 		return (
-			<div className="min-h-screen bg-[#0f172a] flex items-center justify-center">
-				<div className="text-white text-2xl">Loading Dashboard...</div>
+			<div className="min-h-screen bg-slate-950 flex items-center justify-center">
+				<div className="text-slate-400 text-xl animate-pulse">Loading dashboard...</div>
 			</div>
 		);
 	}
 
+	// Radar chart data
+	const radarData = [
+		{ metric: 'Total Students', value: data.totalStudents || 0 },
+		{ metric: 'Classes Today', value: data.classesToday || 0 },
+		{ metric: 'Marked Today', value: data.markedToday || 0 },
+		{ metric: 'Low Attendance', value: data.lowAttendanceCount || 0 },
+	];
+
+	// Pie chart for student breakdown
+	const pieData = Object.entries(data.studentBreakdown).map(([key, value]) => ({
+		name: key,
+		value,
+	}));
+
+	const colors = ['#f97316', '#3b82f6', '#10b981', '#a855f7', '#ef4444'];
+
 	return (
-		<div className="min-h-screen bg-[#0f172a] text-white">
-			{/* Header */}
-			<header className="border-b border-white/10 backdrop-blur-xl bg-black/30">
-				<div className=" mx-auto px-6 py-4 flex items-center justify-between">
-					<div className="flex items-center gap-4">
-						<div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center">
-							<UserCheck size={28} />
+		<div className="min-h-screen bg-slate-950 text-white">
+			{/* Top Banner */}
+			<div className="bg-gradient-to-r from-orange-600/20 to-pink-600/30 rounded-2xl mx-3 mt-4 p-6 relative overflow-hidden">
+				<Sparkles className="absolute right-4 top-4 h-12 w-12 text-white/40" />
+				<h1 className="text-3xl font-bold">Welcome back, {data.name || 'Teacher'}</h1>
+				<p className="text-white/90 text-sm">Teaching is a superpower—use it wisely today.</p>
+			</div>
+
+			{/* Main Content */}
+			<div className="px-3 mt-6 pb-16 space-y-6">
+				{/* Stats Grid */}
+				<div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+					<StatCard
+						icon={<Users className="h-6 w-6 text-blue-300" />}
+						title="Total Students"
+						value={data.totalStudents}
+						color="from-blue-600/20"
+					/>
+					<StatCard
+						icon={<Calendar className="h-6 w-6 text-emerald-300" />}
+						title="Classes Today"
+						value={data.classesToday}
+						color="from-emerald-600/20"
+					/>
+					<StatCard
+						icon={<AlertTriangle className="h-6 w-6 text-orange-300" />}
+						title="At-Risk"
+						value={data.lowAttendanceCount}
+						color="from-orange-600/20"
+					/>
+					<StatCard
+						icon={<CheckCircle className="h-6 w-6 text-purple-300" />}
+						title="Marked Today"
+						value={data.markedToday}
+						color="from-purple-600/20"
+					/>
+				</div>
+
+				{/* Charts */}
+				<div className="grid md:grid-cols-2 gap-4">
+					{/* Radar Chart */}
+					<div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+						<h2 className="text-lg font-semibold mb-2">Teacher Metrics Radar</h2>
+						<div className="w-full h-64">
+							<ResponsiveContainer>
+								<RadarChart
+									cx="50%"
+									cy="50%"
+									outerRadius="75%"
+									data={radarData}>
+									<PolarGrid stroke="#334155" />
+									<PolarAngleAxis
+										dataKey="metric"
+										stroke="#cbd5e1"
+									/>
+									<PolarRadiusAxis stroke="#475569" />
+									<Radar
+										dataKey="value"
+										stroke="#f97316"
+										fill="#f97316"
+										fillOpacity={0.5}
+									/>
+								</RadarChart>
+							</ResponsiveContainer>
 						</div>
-						<div>
-							<h1 className="text-2xl font-bold">Teacher Dashboard</h1>
-							<p className="text-gray-400">Prof. {data.name}</p>
+					</div>
+
+					{/* Pie Chart */}
+					<div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+						<h2 className="text-lg font-semibold mb-2">Student Breakdown</h2>
+						<div className="w-full h-64">
+							<ResponsiveContainer>
+								<PieChart>
+									<Pie
+										data={pieData}
+										dataKey="value"
+										nameKey="name"
+										innerRadius={40}
+										outerRadius={80}>
+										{pieData.map((_, idx) => (
+											<Cell
+												key={idx}
+												fill={colors[idx % colors.length]}
+											/>
+										))}
+									</Pie>
+								</PieChart>
+							</ResponsiveContainer>
 						</div>
 					</div>
 				</div>
-			</header>
 
-			<div className=" mx-auto p-6 space-y-8">
-				{/* Stats Cards */}
-				<div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-					<motion.div
-						initial={{ y: 20, opacity: 0 }}
-						animate={{ y: 0, opacity: 1 }}
-						className="bg-gradient-to-br from-purple-600/20 to-pink-600/20 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
-						<div className="flex items-center justify-between mb-4">
-							<Users
-								className="text-purple-400"
-								size={32}
-							/>
-							<span className="text-4xl font-bold">{data.totalStudents}</span>
-						</div>
-						<p className="text-gray-300">Total Students</p>
-						<p className="text-green-400 text-sm mt-2">+12% from last month</p>
-					</motion.div>
+				{/* Quick Actions */}
+				<div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+					<h2 className="text-xl font-semibold mb-4">Quick Actions</h2>
 
-					<motion.div
-						initial={{ y: 20, opacity: 0 }}
-						animate={{ y: 0, opacity: 1 }}
-						transition={{ delay: 0.1 }}
-						className="bg-gradient-to-br from-blue-600/20 to-cyan-600/20 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
-						<div className="flex items-center justify-between mb-4">
-							<Calendar
-								className="text-cyan-400"
-								size={32}
-							/>
-							<span className="text-4xl font-bold">{data.classesToday}</span>
-						</div>
-						<p className="text-gray-300">Classes Today</p>
-						<p className="text-green-400 text-sm mt-2">{data.pendingMarking} pending</p>
-					</motion.div>
-
-					<motion.div
-						initial={{ y: 20, opacity: 0 }}
-						animate={{ y: 0, opacity: 1 }}
-						transition={{ delay: 0.2 }}
-						className="bg-gradient-to-br from-orange-600/20 to-red-600/20 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
-						<div className="flex items-center justify-between mb-4">
-							<AlertTriangle
-								className="text-orange-400"
-								size={32}
-							/>
-							<span className="text-4xl font-bold">{data.lowAttendanceCount}</span>
-						</div>
-						<p className="text-gray-300">At-Risk Students</p>
-						<p className="text-red-400 text-sm mt-2">Needs attention</p>
-					</motion.div>
-
-					<motion.div
-						initial={{ y: 20, opacity: 0 }}
-						animate={{ y: 0, opacity: 1 }}
-						transition={{ delay: 0.3 }}
-						className="bg-gradient-to-br from-green-600/20 to-emerald-600/20 backdrop-blur-xl border border-white/10 rounded-2xl p-6">
-						<div className="flex items-center justify-between mb-4">
-							<CheckCircle
-								className="text-green-400"
-								size={32}
-							/>
-							<span className="text-4xl font-bold">{data.markedToday}</span>
-						</div>
-						<p className="text-gray-300">Attendance Marked</p>
-						<p className="text-green-400 text-sm mt-2">Today</p>
-					</motion.div>
-				</div>
-
-				{/* Top Subjects */}
-				<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8">
-					<h2 className="text-2xl font-bold mb-6">Your Subjects</h2>
-					<div className="space-y-6">
-						{data.subjects.map((sub: any, i: number) => (
-							<div
-								key={i}
-								className="flex items-center justify-between">
-								<div className="flex items-center gap-4">
-									<div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-pink-500 rounded-xl flex items-center justify-center font-bold">{i + 1}</div>
-									<div>
-										<p className="font-semibold text-lg">{sub.subjectName}</p>
-										<p className="text-gray-400 text-sm">
-											{sub.subjectCode} • Sem {sub.semester} • Sec {sub.section}
-										</p>
-									</div>
-								</div>
-								<div className="flex items-center gap-8">
-									<div className="w-64 bg-white/10 rounded-full h-3">
-										<div
-											className="bg-gradient-to-r from-purple-500 to-pink-500 h-full rounded-full"
-											style={{ width: `${Math.min(100, (sub.totalStudents || 60) * 1.5)}%` }}
-										/>
-									</div>
-									<span className="text-purple-400 font-bold w-16 text-right">{sub.totalStudents || 60}%</span>
-								</div>
-							</div>
-						))}
+					<div className="space-y-3">
+						<QAItem
+							icon={<BookOpen className="h-6 w-6 text-blue-300" />}
+							title="Mark Attendance"
+							subtitle="Quick access"
+						/>
+						<QAItem
+							icon={<Users className="h-6 w-6 text-emerald-300" />}
+							title="View All Students"
+							subtitle="Manage records"
+						/>
+						<QAItem
+							icon={<Clock className="h-6 w-6 text-purple-300" />}
+							title="My Timetable"
+							subtitle="Check schedule"
+						/>
 					</div>
 				</div>
 
-				{/* Charts Row */}
-				<div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-					{/* Attendance Trend */}
-					<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-8">
-						<h2 className="text-2xl font-bold mb-6">Attendance Trend</h2>
-						<div className="h-64 bg-gradient-to-b from-purple-900/20 to-transparent rounded-xl flex items-end justify-between px-6 pb-6 gap-3">
-							{[85, 78, 92, 88, 95, 82, 90].map((val, i) => (
-								<motion.div
-									key={i}
-									initial={{ height: 0 }}
-									animate={{ height: `${val}%` }}
-									transition={{ delay: i * 0.1 }}
-									className="w-full bg-gradient-to-t from-purple-500 to-pink-500 rounded-t-lg relative group">
-									<span className="absolute -top-8 left-1/2 -translate-x-1/2 text-sm opacity-0 group-hover:opacity-100 transition">{val}%</span>
-								</motion.div>
-							))}
-						</div>
-						<div className="flex justify-between mt-4 text-gray-400 text-sm">
-							{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-								<span key={day}>{day}</span>
-							))}
-						</div>
-					</div>
+				{/* Recent Activity */}
+				<div className="bg-white/5 border border-white/10 rounded-2xl p-4">
+					<h2 className="text-xl font-semibold mb-4">Recent Activity</h2>
 
-					<div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-						{/* 1. Today's Schedule */}
-						<div className="lg:col-span-2 bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8">
-							<h2 className="text-2xl font-bold mb-6 flex items-center gap-3">
-								<Calendar className="text-purple-400" />
-								Today's Classes ({data.todaySchedule.length})
-							</h2>
-							{data.todaySchedule.length > 0 ? (
-								<div className="space-y-4">
-									{data.todaySchedule.map((cls: any, i: number) => (
-										<motion.div
-											key={i}
-											initial={{ x: -50, opacity: 0 }}
-											animate={{ x: 0, opacity: 1 }}
-											transition={{ delay: i * 0.1 }}
-											className="bg-gradient-to-r from-purple-600/20 to-pink-600/20 border border-purple-500/30 rounded-2xl p-6">
-											<div className="flex justify-between items-center">
-												<div>
-													<p className="text-xl font-bold">{cls.subjectCode}</p>
-													<p className="text-gray-300">{cls.subjectName}</p>
-													<p className="text-sm text-purple-300">
-														Sem {cls.semester} • Sec {cls.section}
-													</p>
-												</div>
-												<div className="text-right">
-													<p className="text-2xl font-bold text-cyan-400">{cls.time}</p>
-													<p className="text-sm text-gray-400">Room {cls.room || 'TBA'}</p>
-												</div>
-											</div>
-										</motion.div>
-									))}
-								</div>
-							) : (
-								<p className="text-gray-400 text-center py-12">No classes scheduled today. Enjoy your break!</p>
-							)}
-						</div>
+					<ActivityItem
+						icon={<Trophy className="h-6 w-6 text-yellow-300" />}
+						title="100% Attendance Achieved"
+						subtitle="CS501 - Database Systems"
+						badge="+50 XP"
+					/>
 
-						{/* 2. Quick Stats */}
-						<div className="space-y-6">
-							<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-6">
-								<h3 className="text-xl font-bold mb-6">Quick Stats</h3>
-								<div className="space-y-5">
-									<div className="flex justify-between">
-										<span className="text-gray-400">Total Subjects</span>
-										<span className="font-bold text-purple-400">{data.subjects.length}</span>
-									</div>
-									<div className="flex justify-between">
-										<span className="text-gray-400">Active Batches</span>
-										<span className="font-bold text-cyan-400">{[...new Set(data.subjects.map((s: any) => s.batch))].length}</span>
-									</div>
-									<div className="flex justify-between">
-										<span className="text-gray-400">Sections Taught</span>
-										<span className="font-bold text-pink-400">{[...new Set(data.subjects.map((s: any) => s.section))].join(', ')}</span>
-									</div>
-									<div className="flex justify-between">
-										<span className="text-gray-400">Years Active</span>
-										<span className="font-bold text-green-400">{new Date().getFullYear() - 2015}+</span>
-									</div>
-								</div>
-							</div>
+					<ActivityItem
+						icon={<MessageSquare className="h-6 w-6 text-blue-300" />}
+						title="New Message from HOD"
+						subtitle="Semester Planning"
+						badge="NEW"
+					/>
 
-							{/* 3. Risk Level Gauge */}
-							<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 text-center">
-								<h3 className="text-xl font-bold mb-6">Risk Level</h3>
-								<div className="relative w-48 h-48 mx-auto">
-									<svg className="w-48 h-48 transform -rotate-90">
-										<circle
-											cx="96"
-											cy="96"
-											r="80"
-											stroke="#334155"
-											strokeWidth="16"
-											fill="none"
-										/>
-										<circle
-											cx="96"
-											cy="96"
-											r="80"
-											stroke={data.lowAttendanceCount === 0 ? '#10b981' : data.lowAttendanceCount < 10 ? '#3b82f6' : '#ef4444'}
-											strokeWidth="16"
-											fill="none"
-											strokeDasharray="502"
-											strokeDashoffset={502 - 502 * (1 - data.lowAttendanceCount / 50)}
-											className="transition-all duration-1000"
-										/>
-									</svg>
-									<div className="absolute inset-0 flex items-center justify-center">
-										<div>
-											<p className="text-4xl font-bold">{data.lowAttendanceCount === 0 ? 'SAFE' : data.lowAttendanceCount < 10 ? 'LOW' : 'HIGH'}</p>
-											<p className="text-gray-400">{data.lowAttendanceCount} at risk</p>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
+					<ActivityItem
+						icon={<CheckCircle className="h-6 w-6 text-emerald-300" />}
+						title="Attendance Completed"
+						subtitle="Yesterday"
+						badge="DONE"
+					/>
 				</div>
 			</div>
+		</div>
+	);
+}
+
+/* --- SMALL UI COMPONENTS --- */
+
+function StatCard({ icon, title, value, color }: any) {
+	return (
+		<motion.div
+			initial={{ opacity: 0, y: 10 }}
+			animate={{ opacity: 1, y: 0 }}
+			className={`rounded-xl p-4 bg-gradient-to-br ${color} border border-white/10`}>
+			<div className="flex items-center justify-between">
+				<div className="p-2 rounded-lg bg-white/10">{icon}</div>
+				<TrendingUp className="text-green-400 h-5 w-5" />
+			</div>
+			<p className="text-3xl font-bold mt-2">{value}</p>
+			<p className="text-slate-400 text-sm">{title}</p>
+		</motion.div>
+	);
+}
+
+function QAItem({ icon, title, subtitle }: any) {
+	return (
+		<button className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 p-3 rounded-xl">
+			<div className="flex items-center gap-3">
+				<div className="p-2 rounded-lg bg-white/10">{icon}</div>
+				<div>
+					<p className="font-semibold">{title}</p>
+					<p className="text-xs text-slate-400">{subtitle}</p>
+				</div>
+			</div>
+			<ChevronRight className="text-slate-500 h-4 w-4" />
+		</button>
+	);
+}
+
+function ActivityItem({ icon, title, subtitle, badge }: any) {
+	return (
+		<div className="flex items-center justify-between bg-white/5 p-3 rounded-xl mb-2">
+			<div className="flex items-center gap-3">
+				<div className="p-2 bg-white/10 rounded-lg">{icon}</div>
+				<div>
+					<p className="font-semibold">{title}</p>
+					<p className="text-xs text-slate-400">{subtitle}</p>
+				</div>
+			</div>
+			<span className="px-2 py-1 text-xs bg-white/10 rounded-lg">{badge}</span>
 		</div>
 	);
 }

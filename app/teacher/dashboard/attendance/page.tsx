@@ -1,9 +1,10 @@
-// app/(teacher)/attendance/page.tsx
 'use client';
+
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { CheckCircle, XCircle, Clock, Upload, Users, Calendar } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { CheckCircle, XCircle, Clock3, Upload, Users, Calendar, BookOpen, Loader2, UserCheck, UserX } from 'lucide-react';
 
 interface Student {
 	_id: string;
@@ -16,47 +17,52 @@ export default function AttendancePage() {
 	const [attendance, setAttendance] = useState<Record<string, 'present' | 'absent' | 'late'>>({});
 	const [subjectCode, setSubjectCode] = useState('');
 	const [subjectName, setSubjectName] = useState('');
-	const [loading, setLoading] = useState(false);
+	const [loading, setLoading] = useState(true);
 	const [uploading, setUploading] = useState(false);
 
-	// Fetch students from teacher's class
-	// app/(teacher)/attendance/page.tsx → inside useEffect
 	useEffect(() => {
-		const fetchStudents = async () => {
-			setLoading(true);
-			try {
-				const token = localStorage.getItem('token');
-				if (!token) throw new Error('Please login again');
-
-				const res = await axios.get('http://localhost:5000/api/teachers/my-students', {
-					headers: { Authorization: `Bearer ${token}` },
-				});
-
-				console.log('Students API Response:', res.data); // ← MUST SEE THIS
-
-				if (res.data.success) {
-					setStudents(res.data.students || []);
-				} else {
-					toast.error(res.data.message || 'Failed to load');
-				}
-			} catch (err: any) {
-				console.error('Fetch error:', err);
-				toast.error(err.response?.data?.message || err.message || 'Failed to load students');
-			} finally {
-				setLoading(false);
-			}
-		};
-
 		fetchStudents();
 	}, []);
 
-	const handleStatusChange = (studentId: string, status: 'present' | 'absent' | 'late') => {
-		setAttendance((prev) => ({ ...prev, [studentId]: status }));
+	const fetchStudents = async () => {
+		setLoading(true);
+		try {
+			const token = localStorage.getItem('token');
+			if (!token) throw new Error('Please login again');
+
+			const res = await axios.get('http://localhost:5000/api/teachers/my-students', {
+				headers: { Authorization: `Bearer ${token}` },
+			});
+
+			if (res.data.success) {
+				setStudents(res.data.students || []);
+			} else {
+				toast.error(res.data.message || 'Failed to load students');
+			}
+		} catch (err: any) {
+			toast.error(err.response?.data?.message || 'Failed to load students');
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	const markAll = (status: 'present' | 'absent' | 'late') => {
+		const newAttendance: Record<string, 'present' | 'absent' | 'late'> = {};
+		students.forEach((s) => {
+			newAttendance[s._id] = status;
+		});
+		setAttendance(newAttendance);
 	};
 
 	const handleUpload = async () => {
 		if (!subjectCode.trim()) {
 			toast.error('Please enter Subject Code');
+			return;
+		}
+
+		const markedCount = Object.keys(attendance).length;
+		if (markedCount === 0) {
+			toast.error('Mark attendance for at least one student');
 			return;
 		}
 
@@ -67,11 +73,6 @@ export default function AttendancePage() {
 			subjectName: subjectName || subjectCode,
 			date: new Date().toISOString(),
 		}));
-
-		if (entries.length === 0) {
-			toast.error('Mark attendance for at least one student');
-			return;
-		}
 
 		setUploading(true);
 		try {
@@ -96,146 +97,175 @@ export default function AttendancePage() {
 	const absentCount = Object.values(attendance).filter((s) => s === 'absent').length;
 
 	return (
-		<div className="min-h-screen bg-gradient-to-br from-slate-950  text-white p-6">
-			<div className="max-w-7xl mx-auto">
-				{/* Header */}
-				<div className="mb-10">
-					<h1 className="text-4xl font-bold flex items-center gap-4">
-						<Calendar
-							className="text-cyan-400"
-							size={40}
-						/>
-						Take Attendance
-					</h1>
-					<p className="text-gray-400 mt-2">Mark attendance for your class today</p>
-				</div>
+		<div className="min-h-screen bg-slate-950 text-slate-200 p-8">
+			<div className="mx-auto max-w-7xl space-y-10">
+				{/* HEADER */}
+				<motion.div
+					initial={{ opacity: 0, y: -15 }}
+					animate={{ opacity: 1, y: 0 }}
+					className="flex items-center gap-5">
+					<div className="rounded-2xl bg-gradient-to-br from-orange-600 to-pink-600 p-4 shadow-lg shadow-orange-900/40">
+						<Calendar className="h-10 w-10 text-white" />
+					</div>
+					<div>
+						<h1 className="text-4xl font-bold text-orange-500">Attendance Panel</h1>
+						<p className="text-slate-400 mt-1 text-sm tracking-wide">
+							{new Date().toLocaleDateString('en-US', {
+								weekday: 'long',
+								year: 'numeric',
+								month: 'long',
+								day: 'numeric',
+							})}
+						</p>
+					</div>
+				</motion.div>
 
-				{/* Subject Input */}
-				<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl p-6 mb-8">
+				{/* SUBJECT CARD */}
+				<div className="bg-slate-900/80 backdrop-blur-sm border border-slate-800 rounded-2xl p-8 shadow-xl shadow-black/20">
+					<h3 className="text-xl font-bold mb-6 flex items-center gap-3">
+						<BookOpen className="h-6 w-6 text-orange-400" />
+						Subject Details
+					</h3>
+
 					<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-						<div>
-							<label className="block text-sm font-medium mb-2">Subject Code *</label>
-							<input
-								type="text"
-								placeholder="e.g., CS501"
-								className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl focus:border-cyan-400 focus:outline-none text-lg"
-								value={subjectCode}
-								onChange={(e) => setSubjectCode(e.target.value)}
-							/>
-						</div>
-						<div>
-							<label className="block text-sm font-medium mb-2">Subject Name (optional)</label>
-							<input
-								type="text"
-								placeholder="e.g., Database Systems"
-								className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl focus:border-cyan-400 focus:outline-none"
-								value={subjectName}
-								onChange={(e) => setSubjectName(e.target.value)}
-							/>
-						</div>
+						<input
+							type="text"
+							placeholder="Subject Code (Required)"
+							value={subjectCode}
+							onChange={(e) => setSubjectCode(e.target.value)}
+							className="px-5 py-4 bg-slate-800/70 border border-slate-700 rounded-xl focus:border-orange-500 outline-none"
+						/>
+
+						<input
+							type="text"
+							placeholder="Subject Name (Optional)"
+							value={subjectName}
+							onChange={(e) => setSubjectName(e.target.value)}
+							className="px-5 py-4 bg-slate-800/70 border border-slate-700 rounded-xl focus:border-orange-500 outline-none"
+						/>
 					</div>
 				</div>
 
-				{/* Summary Cards */}
-				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-					<div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 text-center">
-						<CheckCircle
-							className="mx-auto text-green-400"
-							size={32}
-						/>
-						<p className="text-3xl font-bold mt-2">{presentCount}</p>
-						<p className="text-sm text-gray-400">Present</p>
+				{/* SUMMARY STATS */}
+				<div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+					<div className="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 text-center">
+						<UserCheck className="mx-auto h-9 w-9 text-emerald-400 mb-3" />
+						<div className="text-3xl font-bold">{presentCount}</div>
+						<p className="text-emerald-300 text-sm mt-1">Present</p>
 					</div>
-					<div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 text-center">
-						<Clock
-							className="mx-auto text-yellow-400"
-							size={32}
-						/>
-						<p className="text-3xl font-bold mt-2">{lateCount}</p>
-						<p className="text-sm text-gray-400">Late</p>
+
+					<div className="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 text-center">
+						<Clock3 className="mx-auto h-9 w-9 text-yellow-400 mb-3" />
+						<div className="text-3xl font-bold">{lateCount}</div>
+						<p className="text-yellow-300 text-sm mt-1">Late</p>
 					</div>
-					<div className="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-center">
-						<XCircle
-							className="mx-auto text-red-400"
-							size={32}
-						/>
-						<p className="text-3xl font-bold mt-2">{absentCount}</p>
-						<p className="text-sm text-gray-400">Absent</p>
+
+					<div className="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 text-center">
+						<UserX className="mx-auto h-9 w-9 text-red-400 mb-3" />
+						<div className="text-3xl font-bold">{absentCount}</div>
+						<p className="text-red-300 text-sm mt-1">Absent</p>
 					</div>
-					<div className="bg-cyan-500/10 border border-cyan-500/30 rounded-xl p-4 text-center">
-						<Users
-							className="mx-auto text-cyan-400"
-							size={32}
-						/>
-						<p className="text-3xl font-bold mt-2">{students.length}</p>
-						<p className="text-sm text-gray-400">Total</p>
+
+					<div className="bg-slate-900/70 p-6 rounded-2xl border border-slate-800 text-center">
+						<Users className="mx-auto h-9 w-9 text-orange-400 mb-3" />
+						<div className="text-3xl font-bold">{students.length}</div>
+						<p className="text-orange-300 text-sm mt-1">Total</p>
 					</div>
 				</div>
 
-				{/* Student List */}
-				{loading ? (
-					<div className="text-center py-20">
-						<p className="text-xl">Loading students...</p>
-					</div>
-				) : (
-					<div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl overflow-hidden">
-						<div className="max-h-96 overflow-y-auto">
-							<table className="w-full">
-								<thead className="bg-white/5 sticky top-0">
-									<tr>
-										<th className="px-6 py-4 text-left">Roll No</th>
-										<th className="px-6 py-4 text-left">Name</th>
-										<th className="px-6 py-4 text-center">Present</th>
-										<th className="px-6 py-4 text-center">Late</th>
-										<th className="px-6 py-4 text-center">Absent</th>
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-white/10">
-									{students.map((student) => (
-										<tr
+				{/* QUICK ACTIONS */}
+				<div className="flex justify-end gap-4">
+					<button
+						onClick={() => markAll('present')}
+						className="px-5 py-3 bg-emerald-600/20 hover:bg-emerald-600/40 rounded-xl text-emerald-300 flex gap-2 items-center transition">
+						<CheckCircle size={18} /> Mark All Present
+					</button>
+
+					<button
+						onClick={() => markAll('absent')}
+						className="px-5 py-3 bg-red-600/20 hover:bg-red-600/40 rounded-xl text-red-300 flex gap-2 items-center transition">
+						<XCircle size={18} /> Mark All Absent
+					</button>
+				</div>
+
+				{/* STUDENT LIST + STICKY FOOTER */}
+				<div className="bg-slate-900/80 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+					{loading ? (
+						<div className="py-24 text-center">
+							<Loader2 className="mx-auto h-16 w-16 text-orange-500 animate-spin" />
+							<p className="mt-4 text-lg text-slate-400">Loading students…</p>
+						</div>
+					) : students.length === 0 ? (
+						<div className="py-24 text-center">
+							<Users className="mx-auto h-16 w-16 text-slate-600 mb-4" />
+							<p className="text-lg text-slate-400">No students assigned</p>
+						</div>
+					) : (
+						<>
+							<div className="max-h-[450px] overflow-y-auto">
+								{students.map((student, index) => {
+									const status = attendance[student._id];
+
+									return (
+										<motion.div
 											key={student._id}
-											className="hover:bg-white/5 transition-colors">
-											<td className="px-6 py-4 font-medium">{student.rollNo}</td>
-											<td className="px-6 py-4">{student.name}</td>
-											<td className="px-6 py-4 text-center">
-												<button
-													onClick={() => handleStatusChange(student._id, 'present')}
-													className={`p-3 rounded-full transition-all ${attendance[student._id] === 'present' ? 'bg-green-500 text-white shadow-lg shadow-green-500/50' : 'bg-white/10 hover:bg-green-500/30'}`}>
-													<CheckCircle size={24} />
-												</button>
-											</td>
-											<td className="px-6 py-4 text-center">
-												<button
-													onClick={() => handleStatusChange(student._id, 'late')}
-													className={`p-3 rounded-full transition-all ${attendance[student._id] === 'late' ? 'bg-yellow-500 text-white shadow-lg shadow-yellow-500/50' : 'bg-white/10 hover:bg-yellow-500/30'}`}>
-													<Clock size={24} />
-												</button>
-											</td>
-											<td className="px-6 py-4 text-center">
-												<button
-													onClick={() => handleStatusChange(student._id, 'absent')}
-													className={`p-3 rounded-full transition-all ${attendance[student._id] === 'absent' ? 'bg-red-500 text-white shadow-lg shadow-red-500/50' : 'bg-white/10 hover:bg-red-500/30'}`}>
-													<XCircle size={24} />
-												</button>
-											</td>
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
+											initial={{ opacity: 0, x: -15 }}
+											animate={{ opacity: 1, x: 0 }}
+											transition={{ delay: index * 0.025 }}
+											className="px-8 py-5 border-b border-slate-800 hover:bg-slate-800/40 transition-all">
+											<div className="flex items-center justify-between">
+												<div className="flex items-center gap-5">
+													<p className="font-mono text-orange-400 font-bold text-lg">{student.rollNo}</p>
+													<p className="font-semibold text-lg">{student.name}</p>
+												</div>
 
-						{/* Upload Button */}
-						<div className="p-6 border-t border-white/10 bg-white/5">
-							<button
-								onClick={handleUpload}
-								disabled={uploading || Object.keys(attendance).length === 0}
-								className="w-full py-5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 font-bold text-xl flex items-center justify-center gap-3 hover:shadow-2xl transform hover:scale-105 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-								<Upload size={28} />
-								{uploading ? 'Uploading...' : `Upload Attendance (${Object.keys(attendance).length} marked)`}
-							</button>
-						</div>
-					</div>
-				)}
+												<div className="flex items-center gap-4">
+													<button
+														onClick={() => handleStatusChange(student._id, 'present')}
+														className={`p-4 rounded-2xl transition-all ${status === 'present' ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/40' : 'bg-slate-800 hover:bg-emerald-600/20'}`}>
+														<CheckCircle size={26} />
+													</button>
+
+													<button
+														onClick={() => handleStatusChange(student._id, 'late')}
+														className={`p-4 rounded-2xl transition-all ${status === 'late' ? 'bg-yellow-600 text-white shadow-lg shadow-yellow-600/40' : 'bg-slate-800 hover:bg-yellow-600/20'}`}>
+														<Clock3 size={26} />
+													</button>
+
+													<button
+														onClick={() => handleStatusChange(student._id, 'absent')}
+														className={`p-4 rounded-2xl transition-all ${status === 'absent' ? 'bg-red-600 text-white shadow-lg shadow-red-600/40' : 'bg-slate-800 hover:bg-red-600/20'}`}>
+														<XCircle size={26} />
+													</button>
+												</div>
+											</div>
+										</motion.div>
+									);
+								})}
+							</div>
+
+							{/* STICKY FOOTER */}
+							<div className="p-8 border-t border-slate-800 bg-slate-900/90 backdrop-blur-sm sticky bottom-0">
+								<button
+									onClick={handleUpload}
+									disabled={uploading || Object.keys(attendance).length === 0}
+									className="w-full py-5 bg-gradient-to-r from-orange-600 to-pink-600 rounded-2xl text-white font-bold text-lg flex items-center justify-center gap-4 shadow-xl shadow-orange-900/40 disabled:opacity-40">
+									{uploading ? (
+										<>
+											<Loader2 className="animate-spin h-6 w-6" />
+											Uploading…
+										</>
+									) : (
+										<>
+											<Upload size={26} />
+											Upload Attendance ({Object.keys(attendance).length})
+										</>
+									)}
+								</button>
+							</div>
+						</>
+					)}
+				</div>
 			</div>
 		</div>
 	);

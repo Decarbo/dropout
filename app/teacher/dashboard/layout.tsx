@@ -11,11 +11,11 @@ const teacherMenuItems = [
   { href: '/teacher/dashboard', label: 'Dashboard', icon: Home },
   { href: '/teacher/dashboard/attendance', label: 'Attendance', icon: Clock },
   { href: '/teacher/dashboard/student', label: 'All Students', icon: Users },
-  { href: '/teacher/low-attendance', label: 'Low Attendance', icon: AlertTriangle },
-  { href: '/teacher/timetable', label: 'My Timetable', icon: CalendarCheck },
-  { href: '/teacher/reports', label: 'Reports', icon: FileText },
-  { href: '/teacher/assignments', label: 'Assignments', icon: BookOpen },
-  { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp },
+  // { href: '/teacher/low-attendance', label: 'Low Attendance', icon: AlertTriangle },
+  { href: '/teacher/dashboard/timetable', label: 'My Timetable', icon: CalendarCheck },
+  // { href: '/teacher/reports', label: 'Reports', icon: FileText },
+  { href: '/teacher/dashboard/assignments', label: 'Assignments', icon: BookOpen },
+  // { href: '/teacher/analytics', label: 'Analytics', icon: TrendingUp },
 ];
 
 export default function TeacherDashboardLayout({
@@ -78,7 +78,7 @@ export default function TeacherDashboardLayout({
 
   return (
     <>
-      <div className="min-h-screen bg-slate-950 text-white flex">
+      <div className="font-montserrat min-h-screen bg-slate-950 text-white flex">
         {/* Desktop Sidebar */}
         <aside className={`fixed inset-y-0 left-0 z-50 bg-slate-900/95 backdrop-blur-xl border-r border-white/10 transition-all duration-300 lg:relative lg:translate-x-0 ${sidebarOpen ? 'w-64' : 'w-20'} ${mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
           <div className="flex flex-col h-full">
@@ -177,7 +177,7 @@ export default function TeacherDashboardLayout({
           </header>
 
           {/* Page Content */}
-          <main className="flex-1 p-6">
+          <main className="flex-1 ">
             {children}
           </main>
         </div>

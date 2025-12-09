@@ -11,7 +11,7 @@ const teacherMenuItems = [
   { href: '/teacher/dashboard', label: 'Dashboard', icon: Home },
   { href: '/teacher/dashboard/attendance', label: 'Attendance', icon: Clock },
   { href: '/teacher/dashboard/student', label: 'All Students', icon: Users },
-  // { href: '/teacher/low-attendance', label: 'Low Attendance', icon: AlertTriangle },
+  { href: '/teacher/dashboard/marks', label: 'Upload Marks', icon: AlertTriangle },
   { href: '/teacher/dashboard/timetable', label: 'My Timetable', icon: CalendarCheck },
   // { href: '/teacher/reports', label: 'Reports', icon: FileText },
   { href: '/teacher/dashboard/assignments', label: 'Assignments', icon: BookOpen },
